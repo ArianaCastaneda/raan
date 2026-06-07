@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Contador de Viajes 🐾 Aslan Edition</title>
+    <!-- Configuración para App de iPhone real -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --text-primary: #1c1c1e;
+            --text-secondary: #8e8e93;
+            --accent-color: #ff2d55;
+            --accent-gradient: linear-gradient(135deg, #ff2d55, #ff5e7e);
+            --success-color: #34c759;
+            --blue-color: #007aff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .phone-container {
+            width: 100%;
+            max-width: 390px;
+            background: var(--bg-color);
+            border-radius: 40px;
+            padding: 8px 8px 24px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Avatar de Aslan */
+        .avatar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+            position: relative;
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .avatar-frame {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: white;
+            padding: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 3px solid #ffcbd5;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .avatar-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .paw-tag {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: var(--accent-gradient);
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
+        /* Globo de texto */
+        .bubble-speech {
+            background: var(--card-bg);
+            padding: 12px 16px;
+            border-radius: 18px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+            margin-top: 10px;
+            max-width: 85%;
+            position: relative;
+            border: 1px solid #e5e5ea;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .bubble-speech::after {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 8px 8px 8px;
+            border-style: solid;
+            border-color: transparent transparent var(--card-bg) transparent;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        /* Tarjeta Principal del Contador */
+        .main-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 24px 16px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        .counter-title {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .counter-value {
+            font-size: 64px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+            transition: transform 0.1s ease;
+        }
+
+        .progress-container {
+            background: #e5e5ea;
+            border-radius: 10px;
+            height: 10px;
+            width: 100%;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            background: var(--accent-gradient);
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Grid de estadísticas */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            border-radius: 18px;
+            padding: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .stat-num {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-box.full-width {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #e6f0ff, #f0f5ff);
+            border: 1px solid #d0e3ff;
+        }
+
+        .stat-box.full-width .stat-num {
+            color: var(--blue-color);
+        }
+
+        /* Botón Principal */
+        .action-button {
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 18px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(255, 45, 85, 0.3);
+            transition: transform 0.1s ease, opacity 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .action-button:active {
+            transform: scale(0.96);
+            opacity: 0.9;
+        }
+
+        .admin-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 0 8px;
+        }
+
+        .admin-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .paw-animation {
+            position: absolute;
+            font-size: 24px;
+            pointer-events: none;
+            animation: flyUp 0.8s ease-out forwards;
+            opacity: 0;
+            z-index: 10;
+        }
+
+        @keyframes flyUp {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-60px) scale(1.2) rotate(15deg); opacity: 0; }
+        }
+
+        #fileInput { display: none; }
+        .upload-tip { font-size: 10px; color: var(--text-secondary); text-align: center; margin-top: -4px; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container">
+        
+        <!-- Sección de Aslan -->
+        <div class="avatar-container">
+            <div class="avatar-wrapper" onclick="document.getElementById('fileInput').click();" title="Toca para seleccionar la foto de Aslan">
+                <div class="avatar-frame">
+                    <!-- Icono temporal tierno que se reemplaza permanentemente al subir la foto de Aslan -->
+                    <img id="aslanImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff8a9e'><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/></svg>" alt="Aslan">
+                </div>
+                <div class="paw-tag">Aslan 🐶</div>
+            </div>
+            <input type="file" id="fileInput" accept="image/*">
+            <div class="upload-tip">📸 Toca para fijar la foto de Aslan para siempre</div>
+            <div class="bubble-speech" id="speechBubble">¡Hola! Listo para registrar los viajes con mamá y papá 🐾</div>
+        </div>
+
+        <!-- Tarjeta del Contador Principal -->
+        <div class="main-card">
+            <div class="counter-title">Viajes Restantes</div>
+            <div class="counter-value" id="remainingCounter">246</div>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-text" id="progressPercent">Llevamos 124 de 370 viajes (33.5%)</div>
+        </div>
+
+        <!-- Widgets de Estadísticas -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Meta Total</div>
+                <div class="stat-num">370</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Realizados</div>
+                <div class="stat-num" id="doneCounter">124</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Días Restantes</div>
+                <div class="stat-num" id="daysCounter">12</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Meta Diaria</div>
+                <div class="stat-num" id="dailyAverage">21</div>
+            </div>
+            <div class="stat-box full-width">
+                <div class="stat-label">💡 Estado del Ritmo</div>
+                <div class="stat-num" id="statusMessage" style="font-size: 14px; font-weight: 600; margin-top: 2px;">¡Cargando datos!</div>
+            </div>
+        </div>
+
+        <!-- Botón de Acción -->
+        <button class="action-button" id="btnCount">
+            <span>¡Un viaje menos! 🐾</span>
+        </button>
+
+        <!-- Ajustes Sutiles -->
+        <div class="admin-controls">
+            <button class="admin-btn" id="btnReset">Reiniciar (124 original)</button>
+            <button class="admin-btn" id="btnSubDay">Pasar 1 Día</button>
+        </div>
+
+    </div>
+
+    <script>
+        const TOTAL_GOAL = 370;
+        
+        // Carga los valores guardados del localStorage. 
+        // Si es la primera vez que abre la app, inicia exactamente en 124 realizados y 12 días restantes.
+        let state = {
+            done: parseInt(localStorage.getItem('viajes_done_v3')) || 124,
+            days: parseInt(localStorage.getItem('viajes_days_v3')) || 12
+        };
+
+        const remainingCounter = document.getElementById('remainingCounter');
+        const doneCounter = document.getElementById('doneCounter');
+        const daysCounter = document.getElementById('daysCounter');
+        const dailyAverage = document.getElementById('dailyAverage');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const speechBubble = document.getElementById('speechBubble');
+        const btnCount = document.getElementById('btnCount');
+        const btnReset = document.getElementById('btnReset');
+        const btnSubDay = document.getElementById('btnSubDay');
+        const fileInput = document.getElementById('fileInput');
+        const aslanImg = document.getElementById('aslanImg');
+
+        // Cargar foto de Aslan de forma fija (persistente)
+        const savedImg = localStorage.getItem('aslan_photo_fixed');
+        if (savedImg) {
+            aslanImg.src = savedImg;
+        }
+
+        // Guardar la foto permanentemente cuando la seleccionen
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const base64String = event.target.result;
+                    aslanImg.src = base64String;
+                    localStorage.setItem('aslan_photo_fixed', base64String);
+                    speechBubble.innerText = "¡Guau! Qué guapo me veo, mi foto quedó fija 😍🐾";
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        const phrases = [
+            "¡Pum! Uno menos. ¡Aslan está súper feliz! 🐶",
+            "Menos asfalto, más amor. ¡Vas increíble amor! 🚗💨",
+            "¡Ese viaje se restó perfectamente! ¡Dale otra vez! 🐾",
+            "¡Uff, un viaje menos que contar! ¡Ya falta menos! 🏆",
+            "¡Mira esa barra cómo se llena! Vamos juntos. ✨",
+            "¡Un pasito más cerca de la meta final! Aslan aprueba esto. 🏁"
+        ];
+
+        const milestones = {
+            200: "¡Rompimos la barrera de los 200 restantes! Esto amerita festejo grande. 🤗",
+            150: "¡Faltan solo 150 viajes! El mapa se está completando. 🗺️",
+            100: "¡Último estirón! Ya casi podemos oler la victoria absoluta. 🥳",
+            50: "¡Faltan solo 50! Cuenta regresiva activada al máximo con Aslan. 🔥",
+            21: "¡Prácticamente los viajes de un solo día! ¡No queda nada! 🤩",
+            0: "¡LO LOGRAMOS! 🎉 ¡Meta cumplida! Eres el mejor del mundo. ❤️"
+        };
+
+        function saveState() {
+            localStorage.setItem('viajes_done_v3', state.done);
+            localStorage.setItem('viajes_days_v3', state.days);
+        }
+
+        function updateUI() {
+            let remaining = TOTAL_GOAL - state.done;
+            if (remaining < 0) remaining = 0;
+
+            remainingCounter.innerText = remaining;
+            doneCounter.innerText = state.done;
+            daysCounter.innerText = state.days;
+
+            let avg = 0;
+            if (state.days > 0 && remaining > 0) {
+                avg = Math.ceil(remaining / state.days);
+            } else if (remaining > 0) {
+                avg = remaining;
+            }
+            dailyAverage.innerText = avg;
+
+            let percentage = (state.done / TOTAL_GOAL) * 100;
+            if (percentage > 100) percentage = 100;
+            progressBar.style.width = percentage + '%';
+            progressPercent.innerText = `Llevamos ${state.done} de ${TOTAL_GOAL} viajes (${percentage.toFixed(1)}%)`;
+
+            const statusMessage = document.getElementById('statusMessage');
+            if (remaining === 0) {
+                statusMessage.innerText = "¡META LOGRADA! 🎉 Eres increíble.";
+                statusMessage.style.color = "var(--success-color)";
+            } else if (avg <= 22) {
+                statusMessage.innerText = "¡Van perfectos! Mantengan el ritmo.";
+                statusMessage.style.color = "var(--success-color)";
+            } else {
+                statusMessage.innerText = "¡A meterle turbo! El promedio subió.";
+                statusMessage.style.color = "var(--accent-color)";
+            }
+        }
+
+        function createPawAnimation(e) {
+            const paw = document.createElement('div');
+            paw.classList.add('paw-animation');
+            paw.innerText = '🐾';
+            
+            const rect = btnCount.getBoundingClientRect();
+            paw.style.left = (rect.left + rect.width / 2 + (Math.random() * 40 - 20)) + 'px';
+            paw.style.top = (rect.top) + 'px';
+            
+            document.body.appendChild(paw);
+            
+            setTimeout(() => { paw.remove(); }, 800);
+        }
+
+        btnCount.addEventListener('click', (e) => {
+            let remaining = TOTAL_GOAL - state.done;
+            if (remaining <= 0) {
+                speechBubble.innerText = "¡Ya llegamos a la meta! No quedan más viajes. ❤️";
+                triggerConfetti();
+                return;
+            }
+
+            state.done++;
+            remaining--;
+            saveState();
+            updateUI();
+            createPawAnimation(e);
+
+            remainingCounter.style.transform = 'scale(0.85)';
+            setTimeout(() => remainingCounter.style.transform = 'scale(1)', 100);
+
+            if (milestones[remaining]) {
+                speechBubble.innerText = milestones[remaining];
+                triggerConfetti();
+            } else {
+                const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+                speechBubble.innerText = randomPhrase;
+            }
+
+            if (remaining === 0) {
+                triggerConfettiExplosion();
+            }
+        });
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
+            }
+        }
+
+        function triggerConfettiExplosion() {
+            if (typeof confetti === 'function') {
+                var duration = 4 * 1000;
+                var end = Date.now() + duration;
+
+                (function frame() {
+                    confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+                    confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+                    if (Date.now() < end) { requestAnimationFrame(frame); }
+                }());
+            }
+        }
+
+        btnSubDay.addEventListener('click', () => {
+            if (state.days > 0) {
+                state.days--;
+                saveState();
+                updateUI();
+                speechBubble.innerText = "¡Ha pasado un día de la cuenta regresiva! ⏳";
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            if (confirm('¿Quieres reiniciar el contador al estado actual (124 realizados, 12 días)?')) {
+                state.done = 124;
+                state.days = 12;
+                saveState();
+                updateUI();
+                speechBubble.innerText = "¡App restablecida a 124 viajes! 🚀";
+            }
+        });
+
+        updateUI();
+    </script>
+</body>
+</html>
